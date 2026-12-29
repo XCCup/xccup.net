@@ -65,6 +65,8 @@ FROM production AS ci
 ENV NODE_ENV="CI"
 
 COPY --from=build --chown=node:node /home/node/app/test/testdatasets ./dist/test/testdatasets
+# Exercise G-check rejection without the retired external FAI service. CI only.
+COPY --from=build --chown=node:node /home/node/app/dist/test/FaiValidatorStub.js ./dist/igc/IgcValidator.js
 RUN ln -s ./dist/test ./test
 
 FROM production AS final
