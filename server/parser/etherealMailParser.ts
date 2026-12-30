@@ -1,4 +1,4 @@
-import axios from "axios";
+import { readClient } from "../helper/readClient";
 import HTMLParser, { HTMLElement } from "node-html-parser";
 
 export interface Message {
@@ -11,7 +11,7 @@ export interface Message {
 }
 
 export async function retrieveTestMail(url: string) {
-  const res = await axios.get(url);
+  const res = await readClient.get(url);
 
   let root = HTMLParser.parse(res.data);
 

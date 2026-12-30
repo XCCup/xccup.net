@@ -9,7 +9,6 @@ const service = {
 
   getByFlightId: async (flightId: string) => {
     const comments = await db.FlightComment.findAll({
-      // @ts-ignore I know it's there... but why?
       where: { flightId },
       include: [
         {

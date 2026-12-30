@@ -73,10 +73,9 @@ setWindowName("Live Tracking");
 
 fetchData();
 
-let intervalId: NodeJS.Timeout | null = null;
-intervalId = setInterval(fetchData, 5000);
+const intervalId = setInterval(fetchData, 5000);
 
-onUnmounted(() => clearInterval(intervalId as NodeJS.Timeout));
+onUnmounted(() => clearInterval(intervalId));
 
 onMounted(() => {
   const leafletMap = map.value;

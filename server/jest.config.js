@@ -1,19 +1,14 @@
-/** @type {import('ts-jest/dist/types').InitialOptionsTsJest} */
+const { createJsWithTsPreset } = require("ts-jest");
+
+// sanitize-html loads these ESM packages through CommonJS under Jest.
+const parserModules =
+  "htmlparser2|dom-serializer|domhandler|domutils|domelementtype|entities";
+
+/** @type {import("jest").Config} */
 module.exports = {
-  preset: "ts-jest",
-  testEnvironment: "node",
-  transform: {
-    "^.+\\.[tj]sx?$": [
-      "ts-jest",
-      {
-        tsconfig: {
-          allowJs: true,
-        },
-      },
-    ],
-  },
+  ...createJsWithTsPreset({ tsconfig: { isolatedModules: true } }),
   transformIgnorePatterns: [
-    "/node_modules/.pnpm/(?!(htmlparser2|dom-serializer|domhandler|domutils|domelementtype|entities)@)",
-    "/node_modules/(?!.pnpm|htmlparser2|dom-serializer|domhandler|domutils|domelementtype|entities)",
+    `/node_modules/\\.pnpm/(?!(${parserModules})@)`,
+    `/node_modules/(?!(\\.pnpm|${parserModules})/)`,
   ],
 };

@@ -178,10 +178,10 @@ async function retrieveStats(team, year) {
   const stats = {
     flights: flightsOfTeam.length,
     distance: flightsOfTeam.reduce(
-      (acc, cur) => (acc += cur.flightDistance),
+      (acc, cur) => acc + cur.flightDistance,
       0
     ),
-    points: flightsOfTeam.reduce((acc, cur) => (acc += cur.flightPoints), 0),
+    points: flightsOfTeam.reduce((acc, cur) => acc + cur.flightPoints, 0),
   };
 
   return stats;

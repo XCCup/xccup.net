@@ -55,7 +55,7 @@ RUN chmod a+x ./wait-for \
     ./igc/olc_mac_arm \
     ./igc/olc_lnx_arm \
     && mkdir -p ./data/logs ./igc/flights \
-    && chown -R node:node /home/node/app
+    && chown node:node . data data/logs igc igc/flights
 
 USER node
 ENTRYPOINT ["/bin/sh", "./docker-entrypoint.sh"]

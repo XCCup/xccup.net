@@ -5,7 +5,7 @@ import {
   InferAttributes,
   InferCreationAttributes,
   CreationOptional,
-  BelongsToCreateAssociationMixin,
+  ForeignKey,
 } from "sequelize";
 import { Models } from "../../types/Models";
 import { FlightInstance } from "./Flight";
@@ -16,11 +16,11 @@ export interface FlightCommentInstance
     InferAttributes<FlightCommentInstance>,
     InferCreationAttributes<FlightCommentInstance>
   > {
-  id: CreationOptional<number>;
+  id: CreationOptional<string>;
   message: string;
   relatedTo?: string;
-  userId: BelongsToCreateAssociationMixin<UserInstance>;
-  flightId: BelongsToCreateAssociationMixin<FlightInstance>;
+  userId?: ForeignKey<UserInstance["id"]>;
+  flightId?: ForeignKey<FlightInstance["id"]>;
 }
 
 export function initFlightComment(

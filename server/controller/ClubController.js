@@ -204,7 +204,7 @@ router.delete(
       deleteCache(CACHE_RELEVANT_KEYS);
 
       res.json(numberOfDestroyedRows);
-    } catch (error) {
+    } catch {
       next();
     }
   }

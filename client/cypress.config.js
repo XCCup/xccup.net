@@ -2,7 +2,6 @@ import { defineConfig } from "cypress";
 import installLogsPrinter from "cypress-terminal-report/src/installLogsPrinter.js";
 
 export default defineConfig({
-  allowCypressEnv: false,
   viewportWidth: 1600,
   viewportHeight: 900,
   video: false,
