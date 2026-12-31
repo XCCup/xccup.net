@@ -105,7 +105,7 @@ const config = convict({
   flarmApiKey: {
     doc: "The API Key to the FLARM data API",
     format: String,
-    default: "qwertz12345",
+    default: "",
     env: "FLARM_API_KEY",
   },
   jwtLogin: {
@@ -264,11 +264,17 @@ const config = convict({
     default: "db",
     env: "POSTGRES_HOST",
   },
-  igcXcScoreHost: {
-    doc: "The live scoring API host",
-    format: String,
-    default: "igc-xc-score",
-    env: "IGC_XC_SCORE_HOST",
+  liveTrackingEnabled: {
+    doc: "Collect live FLARM positions",
+    format: Boolean,
+    default: false,
+    env: "LIVE_TRACKING_ENABLED",
+  },
+  liveScoringEnabled: {
+    doc: "Estimate live XC distances in a worker thread",
+    format: Boolean,
+    default: true,
+    env: "LIVE_SCORING_ENABLED",
   },
 });
 

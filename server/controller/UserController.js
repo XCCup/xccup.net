@@ -347,7 +347,7 @@ router.delete("/", requesterMustBeLoggedIn, async (req, res, next) => {
     await service.delete(id);
 
     deleteCache(CACHE_RELEVANT_KEYS);
-    liveTrackingService.flushFlarmIdCache();
+    liveTrackingService.removePilot(id);
     res.sendStatus(OK);
   } catch (error) {
     next(error);
@@ -406,7 +406,6 @@ router.post(
       const user = await service.save(newUser);
       mailService.sendActivationMail(user);
 
-      liveTrackingService.flushFlarmIdCache();
       res.status(CREATED).json(user);
     } catch (error) {
       if (
@@ -481,7 +480,7 @@ router.put(
       const result = await service.update(user);
 
       deleteCache(CACHE_RELEVANT_KEYS);
-      liveTrackingService.flushFlarmIdCache();
+      liveTrackingService.removePilot(id);
 
       res.json(result);
     } catch (error) {
@@ -536,6 +535,7 @@ router.put("/deactivate/", requesterMustBeLoggedIn, async (req, res, next) => {
     user.role = ROLE.INACTIVE;
 
     const result = await service.update(user);
+    liveTrackingService.removePilot(id);
     deleteCache(["users", "home"]);
 
     res.json(result);

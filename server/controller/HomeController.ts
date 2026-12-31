@@ -1,29 +1,27 @@
-import express, { Request, Response } from "express";
+import express from "express";
 import service from "../service/HomeService";
+import liveTracking from "../service/LivetrackingService";
 import { getCache, setCache } from "./CacheManager";
 
 const router = express.Router();
 
-/**
- * @desc Gets all information needed for the homepage.
- * @desc Live flight data only gets injected when the user is logged in.
- * @route GET /
- */
-router.get("/", async (req: Request, res: Response, next) => {
-  // const liveFlights =
-  //   req.authStatus === "VALID" ? liveTrackingService.getActiveDistances() : [];
-
+router.get("/", async (req, res, next) => {
   try {
-    const cached = getCache(req);
-    if (cached) return res.json(cached);
-    // if (cached) return res.json({ ...cached, liveFlights });
+    let homeData = getCache<Awaited<ReturnType<typeof service.get>>>(req);
+    if (!homeData) {
+      homeData = await service.get();
+      setCache(req, homeData);
+    }
 
-    const homeData = await service.get();
-
-    setCache(req, homeData);
-
+    // Only the public part of the homepage belongs in the shared cache.
+    if (req.authStatus === "VALID") {
+      res.set("Cache-Control", "private, no-store");
+      return res.json({
+        ...homeData,
+        liveFlights: liveTracking.getActiveDistances(),
+      });
+    }
     res.json(homeData);
-    // res.json({ ...homeData, liveFlights });
   } catch (error) {
     next(error);
   }

@@ -25,6 +25,7 @@ const app = express();
 app.set("query parser", "extended");
 
 // Start Cron Jobs
+import "./cron/Livetracking";
 import "./cron/CleanIgcStore";
 import "./cron/DailyWinnerEMail";
 import "./cron/CleanTokenStore";

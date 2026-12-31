@@ -344,6 +344,7 @@ const userService = {
     await User.update(
       {
         role: ROLE.DELETED,
+        flarmId: null,
         firstName: "Gelöschter",
         lastName: "Benutzer",
         // Set a random string because E-Mail has a unique constrain within DB

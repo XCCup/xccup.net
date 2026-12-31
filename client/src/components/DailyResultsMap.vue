@@ -16,10 +16,10 @@ const props = defineProps<{
 }>();
 
 let map: L.Map;
-const trackLines = ref<L.Polyline[]>([]);
+const trackLines = ref<L.Path[]>([]);
 
 type FlightTrack = {
-  flightId: number;
+  flightId: string;
   turnpoints: {
     lat: number;
     long: number;
@@ -55,7 +55,9 @@ const highlightTrack = (flightId?: string) => {
   if (!flightId) return; // @mouseleave in parent sends "null"
 
   // Find highlighted track
-  const index = props.tracks.findIndex((e) => e.flightId.toString() === flightId);
+  const index = props.tracks.findIndex(
+    (e) => e.flightId.toString() === flightId
+  );
   if (index < 0 || index == null) return; // (!index) does not work because "0" is falsy
 
   // Highlight track
@@ -69,14 +71,15 @@ const drawTracks = (tracks: FlightTrack[]) => {
     const fixes = track.turnpoints.map(
       (tp) => [tp.lat, tp.long] as LatLngTuple
     );
-    trackLines.value.push(
-      L.polyline(fixes, {
-        color: "darkred",
-      }).addTo(trackGroup)
-    );
+    const options = { color: "darkred", weight: 2.5 };
+    const layer =
+      fixes.length === 1
+        ? L.circleMarker(fixes[0], { ...options, radius: 5 })
+        : L.polyline(fixes, options);
+    trackLines.value.push(layer.addTo(trackGroup));
   });
   map.addLayer(trackGroup);
-  map.fitBounds(trackGroup.getBounds());
+  map.fitBounds(trackGroup.getBounds(), { maxZoom: 12 });
 };
 </script>
 
