@@ -1,191 +1,227 @@
-import axios from "axios";
+import { Op } from "sequelize";
+import { ROLE } from "../constants/user-constants";
 import { readClient } from "../helper/readClient";
-import NodeCache from "node-cache";
-import sequelize from "sequelize";
+import { scoreLiveFlight } from "../igc/liveScore";
 import config from "../config/env-config";
 import logger from "../config/logger";
 import db from "../db";
 
-const FLARM_URL = config.get("flarmUrl");
-const FLARM_API_KEY = config.get("flarmApiKey");
-const FLARM_USER_IDS_KEY = "user-flarm-ids";
-
-const IGC_XC_SCORE_HOST = config.get("igcXcScoreHost");
-
-const CACHE_INDEFINITELY = 0;
-const CACHE_10_MINUTES = 600;
-
-const cache = new NodeCache({ stdTTL: CACHE_10_MINUTES });
-
-type FlightData = {
-  address: string;
-  timestamp: number;
-  altitude: number;
-  lon: number;
+type Fix = {
+  timestamp: number; // Unix seconds
   lat: number;
+  lon: number;
+  altitude?: number;
 };
 
-type ResponseType = {
-  tracks: { [key: string]: FlightData[] };
-  distances: { [key: string]: number };
-};
-
-type ReducedFlightData = {
+type Flight = {
+  id: string;
   name: string;
   distance?: number;
-  fixes: FlightData[];
-}[];
-
-/**
- * The service fetches FLARM data every minute for every user that provided a FLARM ID.
- * All tracks are reduced to a resolution of 10 seconds and the result is cached for 10 minutes.
- * To minimize latency the service only returns cached values and never waits for the FLARM API.
- * If the fetch would fail an empty array is returned.
- * The endpoint only returns fixes within the XCCup area and flights that had a live position less then 30 minutes ago.
- */
-
-const TRACK_RESOLUTION = 10; // 10 seconds (s not ms)
-const TRACK_RESOLUTION_HOME = 60; // 60 seconds (s not ms)
-
-// Run the job every 60 seconds between 8 in the morning and 9 in the evening
-// TODO: Re-enable cron job for live tracking: Skipped for now due to errors on server
-// const task = cron.schedule("* 8-21 * * *", fetchFlarmData);
-// task.start();
-
-const service = {
-  getActive: () => cache.get<ReducedFlightData>("flarm") || [],
-
-  // FLARM data without fixes for home view
-  getActiveDistances: () => {
-    const cached = cache.get<ReducedFlightData>("flarm");
-    if (!cached) return [];
-
-    return cached.map((flight) => {
-      return {
-        user: { fullName: flight.name },
-        flightDistance: flight.distance,
-        id: flight.fixes[0].address,
-        isLive: true,
-        track: reduceResolution(flight.fixes, TRACK_RESOLUTION_HOME).map(
-          (fix) => {
-            return {
-              lat: fix.lat,
-              long: fix.lon,
-              timestamp: fix.timestamp * 1000,
-            };
-          }
-        ),
-      };
-    });
-  },
-  flushFlarmIdCache: () => {
-    logger.info("LTS: Flushing user FLARM ID cache");
-    return cache.del(FLARM_USER_IDS_KEY);
-  },
+  fixes: Fix[];
 };
 
-async function fetchFlarmData() {
-  try {
-    logger.debug("LT: Fetching FLARM data");
+const MAX_FIX_AGE = 30 * 60;
+const CACHE_MS = 10 * 60_000;
+const SCORE_BUDGET_MS = 30_000;
 
-    const idsWithNames = await getUserFlarmIds();
-    const ids = idsWithNames.map((user) => user.flarmId);
+let flights: Flight[] = [];
+let expiry: NodeJS.Timeout | undefined;
+let revision = 0;
+let nextPilot = 0;
 
-    const url = `${FLARM_URL}/${ids.join(",")}`;
-
-    const { data } = await readClient.get<ResponseType>(url, {
-      headers: { "API-Key": FLARM_API_KEY },
-    });
-
-    logger.debug(`LT: Active FLARM IDs: ${Object.keys(data.tracks)}`);
-
-    // Reduce resolution to 10 seconds, add pilot name & distance and
-    // filter out flights with unrealistically high distances (FLARM not updated)
-
-    const reduced = (
-      await Promise.all(
-        Object.keys(data.tracks).map(async (key) => {
-          const reducedFixes = reduceResolution(
-            data.tracks[key],
-            TRACK_RESOLUTION
-          );
-          return {
-            name:
-              idsWithNames.find((user) => user.flarmId === key)?.name || key,
-            distance: await calculateLiveTrackDistance(reducedFixes),
-            fixes: reducedFixes,
-          };
-        })
-      )
-    ).filter(
-      (flight) => typeof flight.distance === "number" && flight.distance < 900
-    );
-
-    cache.set<ReducedFlightData>("flarm", reduced);
-  } catch (error) {
-    logger.error(error);
-  }
+function getActive() {
+  const now = Date.now();
+  return flights.filter(
+    ({ fixes }) => fixes[fixes.length - 1].timestamp > now / 1000 - MAX_FIX_AGE
+  );
 }
 
-async function calculateLiveTrackDistance(fixes: FlightData[]) {
-  const transformedFixes = fixes.map((fix) => ({
-    timestamp: fix.timestamp,
-    latitude: fix.lat,
-    longitude: fix.lon,
-    valid: true,
+function getActiveDistances() {
+  return getActive().map(({ id, name, distance, fixes }) => ({
+    id,
+    user: { fullName: name },
+    flightDistance: distance,
+    isLive: true,
+    track: sampleForHome(fixes).map(({ lat, lon, timestamp }) => ({
+      lat,
+      long: lon,
+      timestamp: timestamp * 1000,
+    })),
   }));
+}
 
-  if (transformedFixes.length < 8) return;
+// Never re-publish an old opt-in from a fetch that was already running.
+function removePilot(id: string) {
+  revision++;
+  flights = flights.filter((flight) => flight.id !== id);
+}
 
-  try {
-    const { data } = await axios.post(
-      `http://${IGC_XC_SCORE_HOST}:3030`,
-      transformedFixes
-    );
+function sampleForHome(fixes: Fix[]) {
+  let last = -Infinity;
+  return fixes.filter(({ timestamp }, index) => {
+    if (timestamp - last < 60 && index !== fixes.length - 1) return false;
+    last = timestamp;
+    return true;
+  });
+}
 
-    if (typeof data === "number") return data;
-  } catch (error) {
-    logger.error("LT: Failed to calculate live track distance");
-    logger.error(error);
+function parseFixes(raw: unknown, address: string): Fix[] {
+  if (!Array.isArray(raw)) return [];
+  const now = Date.now() / 1000;
+  const fixes: Fix[] = [];
+  for (const point of raw) {
+    if (!point || point.address !== address) continue;
+    const { lat, lon, altitude } = point;
+    // PostgreSQL may return EXTRACT(EPOCH ...) as a decimal string.
+    const timestamp = Number(point.timestamp);
+    if (
+      !Number.isFinite(lat) ||
+      Math.abs(lat) > 90 ||
+      !Number.isFinite(lon) ||
+      Math.abs(lon) > 180 ||
+      !Number.isFinite(timestamp) ||
+      timestamp < now - 86400 ||
+      timestamp > now + 60
+    )
+      continue;
+    fixes.push({
+      lat,
+      lon,
+      timestamp,
+      altitude: Number.isFinite(altitude) ? altitude : undefined,
+    });
   }
-  return;
+  fixes.sort((a, b) => a.timestamp - b.timestamp);
+  if (!fixes.length || fixes[fixes.length - 1].timestamp <= now - MAX_FIX_AGE)
+    return [];
+  return fixes;
 }
 
-function reduceResolution(array: FlightData[], resolution: number) {
-  let last: null | number = null;
-  return array.filter((item) => {
-    if (last === null || item.timestamp - last >= resolution) {
-      last = item.timestamp;
-      return true;
+function sameScoreInput(previous: Fix[], current: Fix[]) {
+  // The solver only consumes time and coordinates. Earlier fixes can be
+  // corrected without changing the last timestamp or the number of fixes.
+  return (
+    previous.length === current.length &&
+    current.every(
+      (fix, i) =>
+        fix.timestamp === previous[i].timestamp &&
+        fix.lat === previous[i].lat &&
+        fix.lon === previous[i].lon
+    )
+  );
+}
+
+async function fetchFlights(): Promise<Flight[]> {
+  const users = await db.User.findAll({
+    where: {
+      flarmId: { [Op.not]: null },
+      role: { [Op.notIn]: [ROLE.INACTIVE, ROLE.DELETED] },
+    },
+    attributes: ["id", "flarmId", "firstName", "lastName"],
+  });
+
+  // A shared device can't be safely attributed to either pilot.
+  const pilots = new Map<string, { id: string; name: string } | null>();
+  for (const user of users) {
+    const address = user.flarmId?.trim().toUpperCase();
+    if (!address || !/^[0-9A-F]{6}$/.test(address)) continue;
+    pilots.set(
+      address,
+      pilots.has(address)
+        ? null
+        : {
+            id: user.id,
+            name: [user.firstName, user.lastName].filter(Boolean).join(" "),
+          }
+    );
+  }
+  const addresses = [...pilots.keys()].filter((address) => pilots.get(address));
+  if (!addresses.length) return [];
+
+  const { data } = await readClient.get<{
+    tracks: Record<string, unknown>;
+  }>(`${config.get("flarmUrl")}/${addresses.join(",")}`, {
+    params: { sampleSeconds: 10, includeDistances: false },
+    headers: { "API-Key": config.get("flarmApiKey") },
+    maxRedirects: 0,
+    timeout: 10_000,
+    signal: AbortSignal.timeout(20_000),
+  });
+  if (
+    !data?.tracks ||
+    typeof data.tracks !== "object" ||
+    Array.isArray(data.tracks)
+  ) {
+    throw new Error("Invalid FLARM response");
+  }
+  const active: Flight[] = [];
+  for (const [address, pilot] of pilots) {
+    if (!pilot) continue;
+    const fixes = parseFixes(data.tracks[address], address);
+    if (fixes.length) active.push({ ...pilot, fixes });
+  }
+  return active;
+}
+
+async function refresh() {
+  const startRevision = revision;
+  let active: Flight[];
+  try {
+    active = await fetchFlights();
+  } catch (error) {
+    // Axios errors can include the secret header and the full device list.
+    const status = (error as { response?: { status?: number } })?.response
+      ?.status;
+    logger.warn(`LT: FLARM refresh failed (HTTP ${status ?? "unavailable"})`);
+    return;
+  }
+  if (revision !== startRevision) return;
+
+  const scoring = config.get("liveScoringEnabled");
+  if (scoring) {
+    const previous = new Map(flights.map((flight) => [flight.id, flight]));
+    for (const flight of active) {
+      const old = previous.get(flight.id);
+      if (
+        old?.distance !== undefined &&
+        sameScoreInput(old.fixes, flight.fixes)
+      ) {
+        flight.distance = old.distance;
+      }
     }
-    return false;
-  });
+  }
+
+  // Publish positions before doing any CPU work. Only enrich these objects,
+  // never write a completed score back into a newer snapshot.
+  flights = active;
+  clearTimeout(expiry);
+  expiry = setTimeout(() => {
+    flights = [];
+  }, CACHE_MS).unref();
+  if (!scoring) return;
+
+  // Resume where the last busy minute stopped, so pilots late in the list
+  // also get a chance to score. Keep the published map order unchanged.
+  const eligible = active.filter(
+    (flight) => flight.distance === undefined && flight.fixes.length >= 8
+  );
+  const deadline = Date.now() + SCORE_BUDGET_MS;
+  for (let i = 0; i < eligible.length; i++) {
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) break;
+    const flight = eligible[nextPilot % eligible.length];
+    nextPilot = (nextPilot + 1) % eligible.length;
+    try {
+      flight.distance = await scoreLiveFlight(
+        flight.fixes,
+        Math.min(3000, remaining)
+      );
+    } catch {
+      logger.warn("LT: Live score unavailable, keeping positions");
+    }
+  }
 }
 
-type FlarmIdWithName = {
-  flarmId: string | null | undefined;
-  name: string;
-};
-
-async function getUserFlarmIds(): Promise<FlarmIdWithName[]> {
-  const cached = cache.get<FlarmIdWithName[]>(FLARM_USER_IDS_KEY);
-
-  if (cached) return cached;
-
-  const ids = await db.User.findAll({
-    where: { flarmId: { [sequelize.Op.not]: null } },
-    attributes: ["flarmId", "firstName", "lastName"],
-  });
-
-  const arrangedIds = ids.map((user) => {
-    return {
-      flarmId: user.flarmId,
-      name: `${user.firstName} ${user.lastName}`,
-    };
-  });
-  cache.set(FLARM_USER_IDS_KEY, arrangedIds, CACHE_INDEFINITELY);
-  return arrangedIds;
-}
-
+const service = { getActive, getActiveDistances, removePilot, refresh };
 module.exports = service;
 export default service;

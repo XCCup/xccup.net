@@ -13,5 +13,5 @@
     "allowJs": true,
     "checkJs": false
   },
-  "exclude": ["dist", "node_modules", "igc-xc-score"]
+  "exclude": ["dist", "node_modules"]
 }

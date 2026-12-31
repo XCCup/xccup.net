@@ -36,6 +36,7 @@
     "express-rate-limit": "^8.7.6",
     "express-validator": "^7.3.2",
     "flight-recorder-manufacturers": "^2.0.0",
+    "igc-xc-score": "1.7.0",
     "jsonwebtoken": "^9.0.3",
     "lodash": "^4.18.1",
     "morgan": "^1.12.1",

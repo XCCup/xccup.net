@@ -34,7 +34,6 @@ services:
       - ./import:/home/node/app/import
     depends_on:
       - db
-      - igc-xc-score
 
     labels:
       traefik.enable: true
@@ -45,16 +44,6 @@ services:
       traefik.http.routers.xccup-api.priority: 200
       traefik.docker.network: traefik
     command: ./docker-entrypoint.sh
-
-  igc-xc-score:
-    container_name: igc-xc-score
-    build:
-      context: ./server/igc-xc-score
-    image: xc-igc-score
-    environment:
-      NODE_ENV: production
-    ports:
-      - "127.0.0.1:3030:3030"
 
   db:
     image: postgis/postgis:13-3.1

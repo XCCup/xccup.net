@@ -28,7 +28,11 @@
                       <i v-if="flight.isLive" class="bi bi-activity"></i>
                     </td>
                     <td class="no-line-break">
-                      {{ Math.floor(flight.flightDistance) }} km
+                      {{
+                        flight.flightDistance != null
+                          ? Math.floor(flight.flightDistance) + " km"
+                          : "–"
+                      }}
                     </td>
                     <td></td>
                     <td class="no-line-break hide-on-sm"></td>
@@ -117,7 +121,7 @@ type Fix = {
 
 type LiveFlight = {
   user: { fullName: string };
-  flightDistance: number;
+  flightDistance?: number;
   id: string;
   isLive: boolean;
   track: Fix[];
@@ -172,8 +176,12 @@ const dailyFlightsMapTracks = computed(() => {
 const filteredLiveFlights = computed(() => {
   if (!props.liveFlights || props.liveFlights.length <= 0) return [];
   return props.liveFlights
-    .filter((flight) => flight.flightDistance > FILTER_LIVE_FLIGHTS_LESS_THAN)
-    .sort((flight) => flight.flightDistance);
+    .filter(
+      (flight) =>
+        flight.flightDistance == null ||
+        flight.flightDistance > FILTER_LIVE_FLIGHTS_LESS_THAN
+    )
+    .sort((a, b) => (b.flightDistance ?? 0) - (a.flightDistance ?? 0));
 });
 
 const currentYear = computed(() => new Date().getFullYear());
