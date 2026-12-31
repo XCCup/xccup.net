@@ -17,10 +17,11 @@ After a feed failure the previous snapshot expires within ten minutes.
 Positions older than thirty minutes are excluded.
 
 XCCup requests `sampleSeconds=10&includeDistances=false` from the OGN API.
-This keeps the first fix in each ten-second interval plus the latest position.
-If the API has not been upgraded and returns full tracks, XCCup still samples
-them locally. A successful XC estimate is reused while the sampled timestamps
-and coordinates match. Missing estimates are retried on the next refresh.
+OGN keeps the first fix in each ten-second interval plus the latest position.
+The live map and scorer use those fixes directly. Only the homepage reduces
+tracks to one-minute intervals. XCCup reuses successful XC estimates while
+the sampled timestamps and coordinates match and retries missing estimates
+on the next refresh.
 
 Set `LIVE_SCORING_ENABLED=false` for positions only. By default XCCup estimates
 XC distance locally with one Node worker at a time. Each job has a three-second

@@ -21,7 +21,6 @@ type Flight = {
 };
 
 const MAX_FIX_AGE = 30 * 60;
-const SAMPLE_SECONDS = 10;
 const CACHE_MS = 10 * 60_000;
 const SCORE_BUDGET_MS = 30_000;
 
@@ -43,7 +42,7 @@ function getActiveDistances() {
     user: { fullName: name },
     flightDistance: distance,
     isLive: true,
-    track: sample(fixes, 60).map(({ lat, lon, timestamp }) => ({
+    track: sampleForHome(fixes).map(({ lat, lon, timestamp }) => ({
       lat,
       long: lon,
       timestamp: timestamp * 1000,
@@ -57,16 +56,16 @@ function removePilot(id: string) {
   flights = flights.filter((flight) => flight.id !== id);
 }
 
-function sample(fixes: Fix[], seconds: number) {
+function sampleForHome(fixes: Fix[]) {
   let last = -Infinity;
   return fixes.filter(({ timestamp }, index) => {
-    if (timestamp - last < seconds && index !== fixes.length - 1) return false;
+    if (timestamp - last < 60 && index !== fixes.length - 1) return false;
     last = timestamp;
     return true;
   });
 }
 
-function parseFixes(raw: unknown, address: string, sampled: boolean): Fix[] {
+function parseFixes(raw: unknown, address: string): Fix[] {
   if (!Array.isArray(raw)) return [];
   const now = Date.now() / 1000;
   const fixes: Fix[] = [];
@@ -95,8 +94,7 @@ function parseFixes(raw: unknown, address: string, sampled: boolean): Fix[] {
   fixes.sort((a, b) => a.timestamp - b.timestamp);
   if (!fixes.length || fixes[fixes.length - 1].timestamp <= now - MAX_FIX_AGE)
     return [];
-  // Older OGN instances ignore query parameters. Only resample their raw feed.
-  return sampled ? fixes : sample(fixes, SAMPLE_SECONDS);
+  return fixes;
 }
 
 function sameScoreInput(previous: Fix[], current: Fix[]) {
@@ -142,9 +140,8 @@ async function fetchFlights(): Promise<Flight[]> {
 
   const { data } = await readClient.get<{
     tracks: Record<string, unknown>;
-    sampleSeconds?: number;
   }>(`${config.get("flarmUrl")}/${addresses.join(",")}`, {
-    params: { sampleSeconds: SAMPLE_SECONDS, includeDistances: false },
+    params: { sampleSeconds: 10, includeDistances: false },
     headers: { "API-Key": config.get("flarmApiKey") },
     maxRedirects: 0,
     timeout: 10_000,
@@ -160,11 +157,7 @@ async function fetchFlights(): Promise<Flight[]> {
   const active: Flight[] = [];
   for (const [address, pilot] of pilots) {
     if (!pilot) continue;
-    const fixes = parseFixes(
-      data.tracks[address],
-      address,
-      data.sampleSeconds === SAMPLE_SECONDS
-    );
+    const fixes = parseFixes(data.tracks[address], address);
     if (fixes.length) active.push({ ...pilot, fixes });
   }
   return active;

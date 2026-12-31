@@ -195,13 +195,15 @@ test("keeps the upstream bucket samples, including close fixes at bucket boundar
   });
   await live.refresh();
   expect(live.getActive()[0].fixes).toHaveLength(8);
-  expect(score).toHaveBeenCalledTimes(1);
-
-  // An older API can send the unfiltered track for the same request.
-  get.mockResolvedValue({ data: { tracks: { ABC123: track } } });
-  await live.refresh();
-  expect(live.getActive()[0].fixes).toHaveLength(7);
-  expect(score).toHaveBeenCalledTimes(1);
+  expect(score.mock.calls[0][0].map((fix) => fix.timestamp)).toEqual(
+    track.map((fix) => Number(fix.timestamp))
+  );
+  expect(
+    live.getActiveDistances()[0].track.map((fix) => fix.timestamp)
+  ).toEqual([
+    Number(track[0].timestamp) * 1000,
+    Number(track[7].timestamp) * 1000,
+  ]);
 });
 
 test("reuses a successful score, refreshes altitude, and rescores corrected or extended tracks", async () => {
