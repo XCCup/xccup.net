@@ -36,7 +36,15 @@ You need to create a .env File in the root folder. There is a .env-sample which 
 
 #### Config backup
 
-Define credentials in backup.sh and config a cron job to execute backup.sh on a daily basis.
+Set `DB_USERNAME`, `DB_NAME`, `DB_PASSWORD` and `PROJECT_FOLDER` in the backup job's environment (or configure defaults on the backup host). Keep credentials out of Git. The project folder must contain `data/` and an existing `backups/` directory. Configure cron to execute `backup.sh` daily with the intended environment.
+
+The script stages and validates both archives before replacing the existing weekday SQL dump and data archive. Failed dump/archive generation leaves the previous backups intact; each final replacement is atomic. The new archives are readable only by the backup user. The archive checks are not a restore test: regularly restore a backup to an isolated database with SQL errors treated as fatal.
+
+Run the synthetic backup regression test without Docker or production data:
+
+```bash
+bash server/test/backup.test.sh # from the repository root
+```
 
 ## HowTo
 

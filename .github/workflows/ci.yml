@@ -25,6 +25,9 @@ jobs:
       - name: 👀 Checkout repository
         uses: actions/checkout@v7
 
+      - name: Test backup failure handling
+        run: bash server/test/backup.test.sh
+
       - name: 📦 Install pnpm
         uses: pnpm/action-setup@v6
         with:
