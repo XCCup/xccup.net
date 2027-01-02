@@ -552,7 +552,8 @@ describe("check flight upload page", () => {
     }).should("include.text", expectedError);
   });
 
-  it("Test upload manipulated igc file (FAI failed response)", () => {
+  // skipped because currently the fai api is not available
+  it.skip("Test upload manipulated igc file (FAI failed response)", () => {
     const igcFileName = "removed_line_20to22.igc";
     const expectedError =
       "Dieser Flug resultiert gem. FAI in einem negativen G-Check";

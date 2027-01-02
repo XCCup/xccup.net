@@ -24,7 +24,8 @@
       "2023",
       "2025",
       "2024",
-      "2026"
+      "2026",
+      "2027"
     ],
     "contact": {
       "address": "ADVANCE Thun AG Seestrasse 14 CH-3602 Thun",
@@ -114,7 +115,15 @@
     "website": "https://www.ad-gliders.com",
     "type": "MANUFACTURER",
     "tagline": "Gleitschirme und mehr",
-    "sponsorInSeasons": ["2019", "2020", "2022", "2023", "2026", "2024"],
+    "sponsorInSeasons": [
+      "2019",
+      "2020",
+      "2022",
+      "2023",
+      "2026",
+      "2027",
+      "2024"
+    ],
     "contact": {
       "address": "AIRDESIGN GmbH Rhombergstraße 9, 4. Stock 6067 Absam Innsbruck Austria",
       "email": "info@ad-gliders.com, martin@ad-gliders.com",
@@ -135,6 +144,7 @@
       "2022",
       "2023",
       "2026",
+      "2027",
       "2024"
     ],
     "contact": {
@@ -206,6 +216,7 @@
       "2022",
       "2023",
       "2026",
+      "2027",
       "2024"
     ],
     "contact": {
@@ -301,7 +312,15 @@
     "website": "http://www.dank-e.de",
     "tagline": "Ökologisch. Nachhaltig. Innovativ.",
     "type": "OTHER",
-    "sponsorInSeasons": ["2019", "2020", "2022", "2023", "2026", "2024"],
+    "sponsorInSeasons": [
+      "2019",
+      "2020",
+      "2022",
+      "2023",
+      "2026",
+      "2027",
+      "2024"
+    ],
     "contact": {
       "address": "DANKe Projekt GmbH Am Wiesengrund 23 65510 Hünstetten",
       "email": "mboerner@dank-e.de",
@@ -339,6 +358,7 @@
       "2022",
       "2023",
       "2026",
+      "2027",
       "2024"
     ],
     "contact": {
@@ -374,6 +394,7 @@
       "2022",
       "2023",
       "2026",
+      "2027",
       "2024"
     ],
     "contact": {
@@ -439,6 +460,7 @@
       "2022",
       "2023",
       "2026",
+      "2027",
       "2024"
     ],
     "contact": {
@@ -488,6 +510,7 @@
       "2022",
       "2023",
       "2026",
+      "2027",
       "2024"
     ],
     "contact": {
@@ -561,6 +584,7 @@
       "2022",
       "2023",
       "2026",
+      "2027",
       "2024"
     ],
     "contact": {
@@ -649,6 +673,7 @@
       "2022",
       "2023",
       "2026",
+      "2027",
       "2024"
     ],
     "contact": {
@@ -739,6 +764,7 @@
       "2022",
       "2023",
       "2026",
+      "2027",
       "2024"
     ],
     "contact": {
@@ -768,6 +794,7 @@
       "2022",
       "2023",
       "2026",
+      "2027",
       "2024"
     ],
     "contact": {
@@ -832,7 +859,15 @@
     "type": "MANUFACTURER",
     "isGoldSponsor": true,
     "tagline": "The new paragliding brand of Hannes Papesh and team",
-    "sponsorInSeasons": ["2019", "2020", "2022", "2023", "2026", "2024"],
+    "sponsorInSeasons": [
+      "2019",
+      "2020",
+      "2022",
+      "2023",
+      "2026",
+      "2027",
+      "2024"
+    ],
     "contact": {
       "address": "Achenseestraße 12 6212 Maurach, Austria - behind the Rofan cabel car -",
       "email": "info@phi-air.com",
@@ -898,7 +933,15 @@
     "website": "http://www.skyman.aero",
     "type": "MANUFACTURER",
     "tagline": "Neue Wege entdecken",
-    "sponsorInSeasons": ["2019", "2020", "2022", "2023", "2026", "2024"],
+    "sponsorInSeasons": [
+      "2019",
+      "2020",
+      "2022",
+      "2023",
+      "2026",
+      "2027",
+      "2024"
+    ],
     "contact": {
       "address": "Fly-market Flugsport-Zubehör GmbH & Co. KG Am Schönebach 3 87637 Eisenberg",
       "email": "",
@@ -956,6 +999,7 @@
       "2022",
       "2023",
       "2026",
+      "2027",
       "2024"
     ],
     "contact": {
@@ -1011,6 +1055,7 @@
       "2022",
       "2023",
       "2026",
+      "2027",
       "2024"
     ],
     "contact": {
@@ -1087,6 +1132,7 @@
       "2022",
       "2023",
       "2026",
+      "2027",
       "2024"
     ],
     "contact": {
@@ -1116,6 +1162,7 @@
       "2022",
       "2023",
       "2026",
+      "2027",
       "2024"
     ],
     "contact": {
@@ -1168,6 +1215,7 @@
       "2022",
       "2023",
       "2026",
+      "2027",
       "2024"
     ],
     "contact": {
