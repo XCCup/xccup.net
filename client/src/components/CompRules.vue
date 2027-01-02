@@ -76,7 +76,7 @@
           <li>Intermediate High: Schirme EN-C Zwei-Leiner</li>
         </ul>
 
-        <strong>Performance Klasse</strong> (EN D + CC mit AR 7,0 und höher)
+        <strong>Performance Klasse</strong> (EN D + CCC mit AR 7,0 und höher)
         <ul>
           <li>
             Performance: Schirme mit EN-D und einer maximalen Streckung von 6,99
