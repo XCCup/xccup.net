@@ -1,6 +1,6 @@
 services:
   traefik:
-    image: traefik:2.11
+    image: traefik:3.8
     restart: unless-stopped
     container_name: traefik
     command:
@@ -19,12 +19,12 @@ services:
       traefik.enable: true
 
       # Global redirection: http to https
-      traefik.http.routers.http-catchall.rule: HostRegexp(`{host:(www\.)?.+}`)
+      traefik.http.routers.http-catchall.rule: HostRegexp(`.+`)
       traefik.http.routers.http-catchall.entrypoints: web
       traefik.http.routers.http-catchall.middlewares: wwwtohttps
 
       # Global redirection: https (www.) to https
-      traefik.http.routers.wwwsecure-catchall.rule: HostRegexp(`{host:(www\.).+}`)
+      traefik.http.routers.wwwsecure-catchall.rule: HostRegexp(`^www[.].+$`)
       traefik.http.routers.wwwsecure-catchall.entrypoints: websecure
       traefik.http.routers.wwwsecure-catchall.tls: true
       traefik.http.routers.wwwsecure-catchall.middlewares: wwwtohttps

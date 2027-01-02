@@ -1,5 +1,5 @@
 import config from "../config/env-config";
-import axios from "axios";
+import { readClient } from "./readClient";
 import type { FlightInstance } from "../db/models/Flight";
 import type { FlightFixCombined } from "../types/FlightFixes";
 import logger from "../config/logger";
@@ -29,7 +29,7 @@ export async function getMetarData(
   const landingTime = new Date(fixes[lastFix].timestamp).valueOf();
 
   function createMetarAxiosRequest(fix: FlightFixCombined) {
-    return axios.get(METAR_URL, {
+    return readClient.get(METAR_URL, {
       params: {
         lat: fix.latitude,
         long: fix.longitude,
@@ -50,7 +50,7 @@ export async function getMetarData(
   // Last fix (landing)
   axiosPromises.push(createMetarAxiosRequest(fixes[lastFix]));
 
-  const res = await axios.all(axiosPromises);
+  const res = await Promise.all(axiosPromises);
   try {
     const metarData: string[] = res.map((el) => {
       if (!el.data || el.data.data.length == 0)

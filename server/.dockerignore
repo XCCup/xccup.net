@@ -1,10 +1,11 @@
-# Don't copy in existing node_modules
-node_modules
+**/node_modules
+dist
+data
 
 # Docs are large
 docs
 
-npm-debug.log
+*.log
 .gitignore
 .env
 

@@ -1,4 +1,4 @@
-import nodemailer from "nodemailer";
+import nodemailer, { type Transporter } from "nodemailer";
 import logger from "./logger";
 import config from "../config/env-config";
 import { retrieveTestMail } from "../parser/etherealMailParser";
@@ -14,7 +14,7 @@ const prodSmtp = {
     pass: config.get("mailServicePassword"),
   },
 };
-let mailClient: nodemailer.Transporter | undefined;
+let mailClient: Transporter | undefined;
 
 async function createTestNodemailerTransport() {
   // Generate SMTP service account from ethereal.email

@@ -1,9 +1,7 @@
 allowBuilds:
-  '@sentry/node-cpu-profiler': true
+  '@parcel/watcher': false
   core-js: true
   unrs-resolver: true
-minimumReleaseAgeExclude:
-  - express-rate-limit@8.6.1
 supportedArchitectures:
   os:
     - win32

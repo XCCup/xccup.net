@@ -57,6 +57,17 @@ describe("check flight comments", () => {
       .should("not.exist");
   });
 
+  it("inserts the selected emoji at the cursor in a comment", () => {
+    cy.login("blackhole+lois@xccup.net", "PW_LoisWhite");
+    cy.visit("/flug/9");
+
+    cy.get("[data-cy=text-editor-textarea]").type("Hi !{leftarrow}");
+    cy.contains("button", "😀").should("not.exist");
+    cy.get("[data-cy=text-editor-emoji-dropdown]").click();
+    cy.contains("button", "😀").click();
+    cy.get("[data-cy=text-editor-textarea]").should("have.value", "Hi 😀!");
+  });
+
   it("add new flight comment", () => {
     const expectedComment = "This is a test :-D";
     const expectedMailReceipient = "blackhole+ron@xccup.net";

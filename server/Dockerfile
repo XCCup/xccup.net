@@ -55,7 +55,7 @@ RUN chmod a+x ./wait-for \
     ./igc/olc_mac_arm \
     ./igc/olc_lnx_arm \
     && mkdir -p ./data/logs ./igc/flights \
-    && chown -R node:node /home/node/app
+    && chown node:node . data data/logs igc igc/flights
 
 USER node
 ENTRYPOINT ["/bin/sh", "./docker-entrypoint.sh"]
@@ -65,6 +65,8 @@ FROM production AS ci
 ENV NODE_ENV="CI"
 
 COPY --from=build --chown=node:node /home/node/app/test/testdatasets ./dist/test/testdatasets
+# Exercise G-check rejection without the retired external FAI service. CI only.
+COPY --from=build --chown=node:node /home/node/app/dist/test/FaiValidatorStub.js ./dist/igc/IgcValidator.js
 RUN ln -s ./dist/test ./test
 
 FROM production AS final

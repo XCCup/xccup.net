@@ -154,7 +154,7 @@ async function findMatchingAirspaces(airspace) {
     });
     logger.debug("AS: Airspace result " + JSON.stringify(result, null, 2));
     return result;
-  } catch (error) {
+  } catch {
     throw new XccupRestrictionError(
       "Error querying db for matching entries with " + query
     );

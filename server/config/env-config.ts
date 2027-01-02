@@ -270,12 +270,6 @@ const config = convict({
     default: "igc-xc-score",
     env: "IGC_XC_SCORE_HOST",
   },
-  sentryUrl: {
-    doc: "The sentry DSN",
-    format: String,
-    default: "",
-    env: "SENTRY_URL",
-  },
 });
 
 config.validate({ allowed: "strict" });

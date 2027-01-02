@@ -1,7 +1,7 @@
 <template>
   <div class="dropend my-2">
     <button
-      id="dropdownMenuButton1"
+      ref="emojiToggle"
       class="btn btn-secondary btn-sm dropdown-toggle"
       type="button"
       data-bs-toggle="dropdown"
@@ -13,9 +13,10 @@
     </button>
     <div class="dropdown-menu">
       <EmojiPicker
-        :native="true"
+        v-if="loadPicker"
+        set="native"
         theme="auto"
-        :display-recent="true"
+        recent="recent"
         @select="handleEmojiClick"
       />
     </div>
@@ -40,11 +41,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref, useAttrs, computed } from "vue";
+import { ref, useAttrs, computed, defineAsyncComponent } from "vue";
+import { useEventListener } from "@vueuse/core";
 import useAuth from "@/composables/useAuth";
-
-import EmojiPicker from "vue3-emoji-picker";
-import "vue3-emoji-picker/css";
+import type { EmojiExt } from "vue3-emoji-picker";
 
 const { getAuthData } = useAuth();
 
@@ -70,23 +70,28 @@ const onInput = (text: string) => {
 };
 
 // Emoji Picker
+const emojiToggle = ref<HTMLButtonElement | null>(null);
+const loadPicker = ref(false);
+useEventListener(emojiToggle, "show.bs.dropdown", () => {
+  loadPicker.value = true;
+});
 
-interface Emoji {
-  i: string;
-  n: string;
-  r: string;
-  t: string;
-  u: string;
-}
+const EmojiPicker = defineAsyncComponent(async () => {
+  const [picker] = await Promise.all([
+    import("vue3-emoji-picker"),
+    import("vue3-emoji-picker/css"),
+  ]);
+  return picker.default;
+});
 
 const ta = ref<HTMLInputElement | null>(null);
-const handleEmojiClick = (emoji: Emoji) => {
-  if (!emoji.i || !ta.value) return;
+const handleEmojiClick = (emoji: EmojiExt) => {
+  if (!emoji.native || !ta.value) return;
   try {
     ta.value.focus();
     const newValue =
       props.modelValue.substring(0, ta.value.selectionStart ?? undefined) +
-      emoji.i +
+      emoji.native +
       props.modelValue.substring(ta.value.selectionEnd ?? 0);
     emit("update:modelValue", newValue);
   } catch (error) {
