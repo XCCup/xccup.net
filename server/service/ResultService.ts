@@ -43,7 +43,8 @@ import type {
 
 const { FlyingSite, User, Flight, Club, Team, Result } = db;
 
-const cacheNonNewcomer: string[] = [];
+// Keys are "season:userId" because a newcomer of one season is none in the following ones
+const cacheNonNewcomer = new Set<string>();
 
 const CURRENT_SCORING_VERSION_YEAR = 2023;
 
@@ -602,7 +603,11 @@ const service = {
     })) as unknown as QueryResult[];
 
     const resultAllUsers = aggregateFlightsOverUser(resultQuery);
-    const resultsNewcomer = await removeNonNewcomer(resultAllUsers, year);
+    // Not the requested or calendar year: before the season start the previous season is still active
+    const resultsNewcomer = await removeNonNewcomer(
+      resultAllUsers,
+      seasonDetail.year
+    );
 
     const resultsWithTotals = limitFlightsForUserAndCalcTotals(
       resultsNewcomer,
@@ -724,14 +729,16 @@ function addConstantInformationToResult(
   };
 }
 
-async function removeNonNewcomer(resultAllUsers: UserResults[], year?: number) {
+async function removeNonNewcomer(
+  resultAllUsers: UserResults[],
+  seasonYear: number
+) {
   const resultsNewcomer: UserResults[] = [];
-
-  const searchYear = year ? year : getCurrentYear();
 
   await Promise.all(
     resultAllUsers.map(async (flightsOfUser) => {
-      if (cacheNonNewcomer.includes(flightsOfUser.user.id)) return;
+      const cacheKey = `${seasonYear}:${flightsOfUser.user.id}`;
+      if (cacheNonNewcomer.has(cacheKey)) return;
 
       const numberOfFlightsInPreviousSeasons = (await Flight.count({
         where: {
@@ -741,14 +748,14 @@ async function removeNonNewcomer(resultAllUsers: UserResults[], year?: number) {
           andOp: sequelize.where(
             sequelize.fn("date_part", "year", sequelize.col("takeoffTime")),
             {
-              [sequelize.Op.lt]: searchYear,
+              [sequelize.Op.lt]: seasonYear,
             }
           ),
         },
       })) as unknown as number;
 
       numberOfFlightsInPreviousSeasons > 0
-        ? cacheNonNewcomer.push(flightsOfUser.user.id)
+        ? cacheNonNewcomer.add(cacheKey)
         : resultsNewcomer.push(flightsOfUser);
     })
   );
