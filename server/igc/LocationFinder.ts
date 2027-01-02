@@ -1,5 +1,4 @@
-import axios from "axios";
-import axiosRetry from "axios-retry";
+import { readClient } from "../helper/readClient";
 import config from "../config/env-config";
 import logger from "../config/logger";
 import { FlightFixCombined } from "../types/FlightFixes";
@@ -14,8 +13,6 @@ interface GoogleLocation {
 
 const isApiDisabled = config.get("useGoogleApi") == false;
 
-axiosRetry(axios as Parameters<typeof axiosRetry>[0], { retries: 2 });
-
 const byLatLong = async (location: string) => {
   if (isApiDisabled) {
     logger.warn("LF: Usage of Google API is disabled");
@@ -27,7 +24,9 @@ const byLatLong = async (location: string) => {
       "googleMapsApiKey"
     )}`;
     logger.debug("LF: Request location with ", url);
-    const result = await axios.get(url, { timeout: 10000 });
+    const result = await readClient.get<GoogleLocationResponse>(url, {
+      signal: AbortSignal.timeout(10_000),
+    });
     const data = result.data;
     // ZipCode TownName, CountryName
     // const nameOfTown = result.data.results[0].formatted_address;

@@ -458,8 +458,6 @@ describe("check flight upload page", () => {
     cy.get("Button").contains("Streckenmeldung absenden").should("be.disabled");
     cy.get("[data-cy=airspace-comment-textarea]").type(airspaceComment);
 
-    cy.get("Button").contains("Streckenmeldung absenden").click();
-
     // Finish flight submission
     cy.intercept("PUT", "/api/flights/*").as("update-flight");
     cy.intercept("GET", "/api/flights/*").as("get-flight");

@@ -242,7 +242,6 @@ const onPhotoSelected = (e: Event) => {
     return;
   }
   errorMessage.value = null;
-  // @ts-expect-error
   const array = [...event.target.files];
   array.slice(0, MAX_PHOTOS).forEach((photo) => {
     photoUploadQueue.value.push({

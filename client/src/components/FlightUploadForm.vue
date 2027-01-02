@@ -221,7 +221,7 @@ onMounted(async () => {
 
   const airspaceCollapseEl = document.getElementById("airspace-collapse");
   if (airspaceCollapseEl)
-    airspaceCollapse.value = new Collapse(airspaceCollapseEl);
+    airspaceCollapse.value = new Collapse(airspaceCollapseEl, { toggle: false });
 });
 
 // Fetch users gliders

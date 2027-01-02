@@ -35,8 +35,8 @@ export default defineConfig(({ mode }) => {
     ],
     resolve: {
       alias: {
-        "@/": `${path.resolve(__dirname, "src")}/`,
-        "~bootstrap": path.resolve(__dirname, "node_modules/bootstrap"),
+        "@/": `${path.resolve(import.meta.dirname, "src")}/`,
+        "~bootstrap": path.resolve(import.meta.dirname, "node_modules/bootstrap"),
       },
     },
     server: {
@@ -46,7 +46,7 @@ export default defineConfig(({ mode }) => {
       preprocessorOptions: {
         scss: {
           // Import custom bootstrap variable overrides in every component
-          additionalData: [`@import "@/styles/shared.scss";`],
+          additionalData: '@import "@/styles/shared.scss";',
           charset: false,
         },
       },

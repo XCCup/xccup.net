@@ -56,7 +56,7 @@ async function loginToApi(email, password) {
       password,
     });
     return result.data.accessToken;
-  } catch (error) {
+  } catch {
     console.log("Login not successful");
     return null;
   }

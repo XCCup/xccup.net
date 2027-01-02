@@ -1,4 +1,5 @@
 import axios from "axios";
+import { readClient } from "../helper/readClient";
 import NodeCache from "node-cache";
 import sequelize from "sequelize";
 import config from "../config/env-config";
@@ -92,7 +93,7 @@ async function fetchFlarmData() {
 
     const url = `${FLARM_URL}/${ids.join(",")}`;
 
-    const { data } = await axios.get<ResponseType>(url, {
+    const { data } = await readClient.get<ResponseType>(url, {
       headers: { "API-Key": FLARM_API_KEY },
     });
 

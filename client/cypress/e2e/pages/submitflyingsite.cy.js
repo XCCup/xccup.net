@@ -42,7 +42,9 @@ describe("check flyingsites page", () => {
     cy.get("#site-lat").type(expectedLat);
     cy.get("#site-long").type(expectedLong);
 
+    cy.intercept("POST", "/api/sites/").as("proposeSite");
     cy.get("button").contains("Vorschlagen").click();
+    cy.wait("@proposeSite").its("response.statusCode").should("eq", 200);
 
     // Find the proposed site
     cy.visit("/admin");
